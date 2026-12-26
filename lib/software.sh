@@ -61,6 +61,11 @@ extra_setup() {
         echo "Skipped extra packages."
     fi
 
+    # Presets não perguntam o navegador: no Noctalia + Umbriel instala o Firefox
+    if [[ "$mode" != "1" && "$choiceDE" == "3" ]]; then
+        install_pacman firefox
+    fi
+
     if [[ "$mode" == "1" ]]; then
         local browsers=("firefox" "brave-bin" "zen-browser-bin" "vivaldi" "google-chrome" "floorp" "librewolf" "chromium" "firedragon" "waterfox-bin" "qutebrowser" "none")
         echo "Select a browser:"
