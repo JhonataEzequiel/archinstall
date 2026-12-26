@@ -6,20 +6,7 @@
 # ---------------------------------------------------------------------------
 
 nvidia_setup() {
-    if [[ "$IS_HYBRID" == "true" ]]; then
-        echo "Hybrid GPU detected — no additional NVIDIA configuration needed."
-        return
-    fi
-
-    if [[ "$choiceDE" == "3" ]]; then
-        local HYPRCONF="${HOME}/.config/hypr/hyprland.conf"
-        mkdir -p "${HOME}/.config/hypr"
-        touch "$HYPRCONF"
-        grep -q '^env = GBM_BACKEND,nvidia-drm'          "$HYPRCONF" || echo 'env = GBM_BACKEND,nvidia-drm'          >> "$HYPRCONF"
-        grep -q '^env = LIBVA_DRIVER_NAME,nvidia'         "$HYPRCONF" || echo 'env = LIBVA_DRIVER_NAME,nvidia'         >> "$HYPRCONF"
-        grep -q '^env = __GLX_VENDOR_LIBRARY_NAME,nvidia' "$HYPRCONF" || echo 'env = __GLX_VENDOR_LIBRARY_NAME,nvidia' >> "$HYPRCONF"
-        grep -q '^env = WLR_NO_HARDWARE_CURSORS,1'        "$HYPRCONF" || echo 'env = WLR_NO_HARDWARE_CURSORS,1'        >> "$HYPRCONF"
-    fi
+    # As variáveis de ambiente do Hyprland são escritas em conf/env.lua
     sudo mkinitcpio -P
 }
 
@@ -32,9 +19,9 @@ install_video_drivers() {
 
     local GPU_INFO
     GPU_INFO=$(lspci | grep -iE "VGA|3D|Display" || true)
-    local HAS_INTEL HAS_AMD HAS_NVIDIA
+    local HAS_INTEL HAS_AMD
     HAS_INTEL=$(echo "$GPU_INFO"  | grep -i intel  || true)
-    HAS_AMD=$(echo   "$GPU_INFO"  | grep -i amd    || true)
+    HAS_AMD=$(echo   "$GPU_INFO"  | grep -E 'AMD|\[AMD/ATI\]' || true)
     HAS_NVIDIA=$(echo "$GPU_INFO" | grep -i nvidia || true)
     IS_HYBRID=false
     [[ -n "$HAS_NVIDIA" && ( -n "$HAS_INTEL" || -n "$HAS_AMD" ) ]] && IS_HYBRID=true
@@ -44,9 +31,24 @@ install_video_drivers() {
     [[ -n "$HAS_AMD"   ]] && install_pacman "${amd_drivers[@]}"
 
     if [[ -n "$HAS_NVIDIA" ]]; then
-        install_pacman "${nvidia_common_utils[@]}"
-        install_pacman "${nvidia_drivers[@]}"
-        nvidia_setup
+        # headers de todos os kernels instalados (necessário para o DKMS)
+        local k
+        for k in /usr/lib/modules/*/pkgbase; do
+            install_pacman "$(<"$k")-headers"
+        done
+
+        if grep -qE '\b(GK|GF)[0-9]{3}' <<< "$HAS_NVIDIA"; then
+            echo "GPU NVIDIA Kepler/Fermi: sem driver atual. Mantendo o nouveau."
+            HAS_NVIDIA=""
+        elif grep -qE '\b(GM|GP|GV)[0-9]{3}' <<< "$HAS_NVIDIA"; then
+            echo "GPU Maxwell/Pascal/Volta: usando o driver legado 580xx (AUR)."
+            install_yay "${nvidia_legacy[@]}"
+            nvidia_setup
+        else
+            install_pacman "${nvidia_common_utils[@]}"
+            install_pacman "${nvidia_drivers[@]}"
+            nvidia_setup
+        fi
     fi
 
     if lspci | grep -i vmware &>/dev/null; then

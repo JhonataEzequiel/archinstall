@@ -1,6 +1,12 @@
 #!/bin/bash
 set -uo pipefail
 
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+
+if (( EUID == 0 )); then
+    echo "Rode como usuário normal (com sudo), não como root."; exit 1
+fi
+
 source lib/packages.sh
 source lib/system.sh
 source lib/terminal.sh
@@ -25,9 +31,6 @@ _cleanup() {
     sudo -k
 }
 
-# Error trap — clean up and print useful context
-trap '_cleanup; echo ""; echo "ERROR: failed at line $LINENO (exit code $?). Check the output above." >&2' ERR
-# Normal exit trap — always clean up the keepalive
 trap '_cleanup' EXIT
 
 check_prerequisites
@@ -46,6 +49,9 @@ extra_setup
 hyprland_setup
 
 echo ""
+if (( ${#FAILED[@]} )); then
+    echo "ATENÇÃO: estes pacotes falharam: ${FAILED[*]}"
+fi
 echo "Installation complete. A reboot is required to apply all changes."
 read -p "Reboot now? (y/N): " reboot_choice
 if [[ "$reboot_choice" =~ ^[Yy]$ ]]; then

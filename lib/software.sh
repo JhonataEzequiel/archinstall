@@ -43,6 +43,7 @@ gaming_setup() {
 extra_setup() {
     echo "Installing fonts..."
     install_pacman "${font_packages[@]}"
+    install_yay ttf-ms-fonts
 
     if [[ "$mode" == "1" ]]; then
         echo "Install extra packages? (editors, utilities, media apps, etc.)"
@@ -67,7 +68,10 @@ extra_setup() {
             echo "$((i+1))) ${browsers[i]}"
         done
         read -p "Enter 1-${#browsers[@]}: " choiceBR
-        local browser="${browsers[$((choiceBR-1))]}"
+        local browser="none"
+        if [[ "$choiceBR" =~ ^[0-9]+$ ]] && (( choiceBR >= 1 && choiceBR <= ${#browsers[@]} )); then
+            browser="${browsers[choiceBR-1]}"
+        fi
         if [[ -n "$browser" && "$browser" != "none" ]]; then
             install_yay "$browser"
             echo "$browser installed."

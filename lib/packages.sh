@@ -35,7 +35,8 @@ kde_packages=(
     plasma-workspace plasma-systemmonitor kde-gtk-config bluedevil
     discover filelight kdeplasma-addons okular gwenview plasma-login-manager
     dolphin-plugins elisa qbittorrent
-    plasma-wayland-protocols haruna kwalletmanager
+    haruna kwalletmanager kdegraphics-thumbnailers ffmpegthumbs
+    power-profiles-daemon
 )
 
 # Base Hyprland packages — bar, launcher, and screenshot tool installed separately
@@ -45,14 +46,14 @@ hyprland_packages=(
     hypridle hyprlock hyprpicker cliphist network-manager-applet
     swaync brightnessctl playerctl waybar
     qt5-wayland qt6-wayland
-    hyprutils hyprcursor
+    hyprutils hyprcursor wireplumber nautilus wl-clipboard qt5ct
 )
 
 # Hyprland — launchers: 1=wofi  2=rofi-wayland  3=walker-bin
-hyprland_launchers=(wofi rofi-wayland walker-bin)
+hyprland_launchers=(wofi rofi walker-bin)
 
 # Hyprland — screenshot stack
-hyprland_screenshot=(grimblast grim slurp)
+hyprland_screenshot=(grim slurp)
 
 # Zsh plugins
 zsh_plugins=(zsh-autosuggestions zsh-syntax-highlighting zsh-completions)
@@ -78,8 +79,8 @@ terminal_text_editors=(
 font_packages=(
     noto-fonts-cjk noto-fonts adobe-source-code-pro-fonts
     noto-fonts-emoji otf-font-awesome ttf-droid ttf-fira-code
-    ttf-jetbrains-mono-nerd ttf-font-awesome ttf-cascadia-mono-nerd
-    ttf-cascadia-code-nerd ttf-ms-fonts
+    ttf-jetbrains-mono-nerd ttf-cascadia-mono-nerd
+    ttf-cascadia-code-nerd
 )
 
 base_drivers=(
@@ -96,10 +97,7 @@ intel_drivers=(
 )
 
 amd_drivers=(
-    libva-mesa-driver
     vulkan-radeon
-    xf86-video-amdgpu
-    xf86-video-ati
 )
 
 nvidia_drivers=(
@@ -121,6 +119,13 @@ nvidia_common_utils=(
     egl-x11
 )
 
+nvidia_legacy=(
+    nvidia-580xx-dkms
+    nvidia-580xx-utils
+    lib32-nvidia-580xx-utils
+    nvidia-prime
+)
+
 vmware_drivers=(
     xf86-video-vmware
 )
@@ -133,37 +138,48 @@ wine_and_dependencies=(
 )
 
 extra=(
-    upscayl-desktop-git parsec-bin
+    upscayl-bin parsec-bin
     obsidian pokemon-colorscripts-git gimp kdenlive
-    audacity komikku raider bottles gearlever
-    flatseal switcheroo
+    audacity bottles gearlever
+    flatseal
     obs-studio discord libreoffice-still
     octopi vscodium
 )
 
 gaming=(
     heroic-games-launcher-bin mangohud
-    wine vkd3d glfw mangojuice wqy-zenhei
+    wine-staging vkd3d glfw mangojuice wqy-zenhei
     jdk21-openjdk
     steam
 )
 
 gnome_extra=(
+    komikku raider switcheroo
     extension-manager gapless gradia numix-folders-git numix-circle-icon-theme-git bazaar-git
 )
 
 # --- Package management helpers ---
 
+FAILED=()
+
+# Tenta o lote; se falhar, instala um a um para um pacote quebrado não derrubar os outros.
+_install_with() {
+    local tool=("$@") pkgs=() p rc=0
+    while [[ "${tool[-1]}" != "--" ]]; do pkgs=("${tool[-1]}" "${pkgs[@]}"); unset 'tool[-1]'; done
+    unset 'tool[-1]'
+    "${tool[@]}" "${pkgs[@]}" && return 0
+    for p in "${pkgs[@]}"; do
+        "${tool[@]}" "$p" || { FAILED+=("$p"); rc=1; }
+    done
+    return $rc
+}
+
 install_pacman() {
-    sudo pacman -S --needed --noconfirm "$@"
+    _install_with sudo pacman -S --needed --noconfirm -- "$@"
 }
 
 install_yay() {
-    yay -S --needed --noconfirm "$@"
-}
-
-install_flatpak() {
-    flatpak install -y --noninteractive flathub "$@"
+    _install_with yay -S --needed --noconfirm -- "$@"
 }
 
 remove_pacman() {
@@ -172,8 +188,4 @@ remove_pacman() {
 
 remove_yay() {
     yay -R --noconfirm "$@"
-}
-
-remove_flatpak() {
-    flatpak remove -y --noninteractive "$@"
 }

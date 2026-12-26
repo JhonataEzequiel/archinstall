@@ -10,6 +10,10 @@ check_prerequisites() {
         echo "Error: This script is designed for Arch Linux only."
         exit 1
     fi
+    # multilib é necessário para Steam, Wine e os pacotes lib32-*
+    sudo sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+    sudo pacman -Sy --needed --noconfirm archlinux-keyring || exit 1
+    sudo pacman -Su --noconfirm || exit 1
     install_pacman git
     for cmd in pacman sudo; do
         if ! command -v "$cmd" &>/dev/null; then
@@ -34,9 +38,10 @@ update_mirrors() {
         echo "Could not detect country. Using worldwide mirror list."
     fi
 
-    sudo reflector $country_arg --sort rate --latest 20 --protocol https --save /etc/pacman.d/mirrorlist
+    sudo reflector $country_arg --sort rate --latest 20 --protocol https --save /etc/pacman.d/mirrorlist \
+        || sudo reflector --sort rate --latest 20 --protocol https --save /etc/pacman.d/mirrorlist
     echo "Mirrorlist updated."
-    sudo pacman -Syy --noconfirm
+    sudo pacman -Syu --noconfirm
 }
 
 # ---------------------------------------------------------------------------
@@ -117,7 +122,6 @@ choose_de() {
                 echo "Installing Hyprland base packages..."
                 remove_pacman pipewire-jack 2>/dev/null || true
                 install_pacman "${hyprland_packages[@]}" && {
-                    sudo systemctl enable polkit
                     break
                 } || { echo "Hyprland installation failed."; exit 1; }
                 ;;
@@ -134,14 +138,15 @@ choose_de() {
     echo "Configuring display manager..."
 
     if systemctl is-enabled gdm &>/dev/null || \
-       systemctl is-enabled plasma-login-manager &>/dev/null || \
-       systemctl is-enabled ly &>/dev/null; then
+       systemctl is-enabled plasmalogin &>/dev/null || \
+       systemctl is-enabled ly@tty2.service &>/dev/null; then
         echo "A display manager is already enabled. Skipping."
     else
         case $choiceDE in
             1) sudo systemctl enable gdm                   && echo "Enabled GDM." ;;
-            2) sudo systemctl enable plasma-login-manager  && echo "Enabled Plasma Login Manager." ;;
-            3) sudo systemctl enable ly@tty2.service       && echo "Enabled LY." ;;
+            2) sudo systemctl enable plasmalogin           && echo "Enabled Plasma Login Manager." ;;
+            3) sudo systemctl disable getty@tty2.service
+               sudo systemctl enable ly@tty2.service       && echo "Enabled LY." ;;
         esac
     fi
 
@@ -152,11 +157,19 @@ choose_de() {
 # Base system features
 # ---------------------------------------------------------------------------
 
+# Timeshift (só em btrfs); grub-btrfs apenas se o bootloader for o GRUB
+snapshot_setup() {
+    [[ "$(findmnt -no FSTYPE /)" == "btrfs" ]] || return 0
+    install_pacman timeshift
+    if [[ -f /boot/grub/grub.cfg ]]; then
+        install_pacman grub-btrfs inotify-tools
+        sudo systemctl enable grub-btrfsd.service
+    fi
+}
+
 bluetooth_setup() {
     if lsmod | grep -qi bluetooth; then
         sudo systemctl enable --now bluetooth.service
-    else
-        remove_pacman bluez bluez-utils 2>/dev/null || true
     fi
 }
 
@@ -184,8 +197,12 @@ install_basic_features() {
 
     sudo systemctl enable paccache.timer
     sudo systemctl enable --now ufw.service
+    sudo ufw default deny incoming
+    sudo ufw --force enable
 
     bluetooth_setup
+    snapshot_setup
+    [[ "$choiceDE" == "2" ]] && sudo systemctl enable power-profiles-daemon.service
 
     if [[ "$mode" == "1" ]]; then
         echo "Do you want to install printer support?"
@@ -230,13 +247,8 @@ EOF
             echo "IBus autostart entry created for KDE Plasma."
             ;;
         3)
-            # Hyprland: add exec-once — _hyprland_copy_dotfiles runs after this
-            # and will respect whatever is already in the conf.
-            local HYPRCONF="$HOME/.config/hypr/hyprland.conf"
-            mkdir -p "$HOME/.config/hypr"
-            grep -q 'exec-once = ibus-daemon' "$HYPRCONF" 2>/dev/null || \
-                echo 'exec-once = ibus-daemon -drx' >> "$HYPRCONF"
-            echo "IBus exec-once added to hyprland.conf."
+            # Hyprland: o ibus é iniciado pelo conf/autostart.lua
+            echo "IBus will be started by the Hyprland config."
             ;;
     esac
 }
@@ -249,9 +261,11 @@ aur_setup() {
     if ! command -v yay &>/dev/null; then
         echo "Installing yay..."
         install_pacman "${base_packages[@]}"
-        git clone https://aur.archlinux.org/yay.git
-        (cd yay && makepkg -si --noconfirm)
-        rm -rf yay
+        local tmp; tmp=$(mktemp -d)
+        git clone https://aur.archlinux.org/yay.git "$tmp/yay" &&
+            (cd "$tmp/yay" && makepkg -si --noconfirm) ||
+            { echo "ERRO: não foi possível instalar o yay."; exit 1; }
+        rm -rf "$tmp"
     else
         echo "yay is already installed."
     fi
@@ -272,5 +286,9 @@ aur_setup() {
 Include = /etc/pacman.d/chaotic-mirrorlist
 EOF
         sudo pacman -Syu --noconfirm
+    fi
+
+    if command -v timeshift &>/dev/null; then
+        install_yay timeshift-autosnap
     fi
 }

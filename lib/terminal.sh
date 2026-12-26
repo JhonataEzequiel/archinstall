@@ -15,6 +15,7 @@ terminal_text_editors_setup() {
         read -p "Enter numbers (1-${#editors[@]}): " -a choicesTE
 
         for choice in "${choicesTE[@]}"; do
+            [[ "$choice" =~ ^[0-9]+$ ]] || { echo "Entrada inválida, pulando editores."; return; }
             if [[ "$choice" -eq "${#editors[@]}" ]]; then
                 echo "Skipping text editors."
                 return
@@ -73,7 +74,9 @@ terminal_setup() {
     local terminals=("gnome-console" "ptyxis" "konsole" "alacritty" "ghostty" "kitty" "none")
     terminal_choice="${terminals[$((choiceTE-1))]}"
 
-    if [[ "$choiceDE" != "3" ]]; then
+    # o Hyprland não vem com terminal: sem um, não dá para usar a sessão
+    [[ "$choiceDE" == "3" && "$terminal_choice" == "none" ]] && terminal_choice=kitty
+
         case $terminal_choice in
             gnome-console|ptyxis|konsole|kitty)
                 install_pacman "$terminal_choice"
@@ -85,7 +88,6 @@ terminal_setup() {
                 echo "Skipping terminal emulator installation."
                 ;;
         esac
-    fi
 
     export terminal_choice
 }
