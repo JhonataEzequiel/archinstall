@@ -44,7 +44,7 @@ terminal_text_editors_setup() {
 # ---------------------------------------------------------------------------
 
 terminal_setup() {
-    # Hyprland always gets terminal packages
+    # Noctalia + Umbriel always gets terminal packages
     [[ "$choiceDE" == "3" ]] && choiceTPKG=1
 
     if [[ "$mode" == "1" ]]; then
@@ -74,7 +74,7 @@ terminal_setup() {
     local terminals=("gnome-console" "ptyxis" "konsole" "alacritty" "ghostty" "kitty" "none")
     terminal_choice="${terminals[$((choiceTE-1))]}"
 
-    # o Hyprland não vem com terminal: sem um, não dá para usar a sessão
+    # o Umbriel não vem com terminal: sem um, não dá para usar a sessão
     [[ "$choiceDE" == "3" && "$terminal_choice" == "none" ]] && terminal_choice=kitty
 
         case $terminal_choice in

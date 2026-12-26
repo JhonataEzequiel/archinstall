@@ -55,8 +55,8 @@ set_variables() {
     echo "3) GNOME, no gaming"
     echo "4) KDE Plasma + gaming"
     echo "5) KDE Plasma, no gaming"
-    echo "6) Hyprland + gaming"
-    echo "7) Hyprland, no gaming"
+    echo "6) Noctalia + Umbriel + gaming"
+    echo "7) Noctalia + Umbriel, no gaming"
     echo "8) Exit"
     read -p "Enter 1-8: " mode
 
@@ -68,7 +68,7 @@ set_variables() {
     [[ "$mode" == "8" ]] && exit 0
 
     # Defaults for every preset (including manual mode — guards against set -u crashes)
-    choiceTE=6        # terminal emulator: kitty (default for Hyprland)
+    choiceTE=6        # terminal emulator: kitty (default for Noctalia + Umbriel)
     choiceTPKG=1      # terminal packages: yes
     choiceTTE=1       # terminal text editor: nano
     choiceAUR=1       # extra AUR packages: yes
@@ -76,7 +76,6 @@ set_variables() {
     choiceSS=1        # starship / shell customization: yes
     choiceWI=2        # wine: no
     choicePRIN=2      # printer: no
-    choiceLAUNCHER=1  # launcher: wofi
     choiceGM=2        # gaming: no
 
     case $mode in
@@ -90,7 +89,7 @@ set_variables() {
 
     export mode choiceDE choiceTE choiceGM choiceTPKG choiceTTE \
            choiceAUR choiceSHELL choiceSS \
-           choiceWI choicePRIN choiceLAUNCHER
+           choiceWI choicePRIN
 }
 
 # ---------------------------------------------------------------------------
@@ -103,7 +102,7 @@ choose_de() {
             echo "Choose your Desktop Environment:"
             echo "1) GNOME"
             echo "2) KDE Plasma"
-            echo "3) Hyprland  [default]"
+            echo "3) Noctalia + Umbriel  [default]"
             echo "4) Exit"
             read -p "Enter 1-4 [3]: " choiceDE
             choiceDE=${choiceDE:-3}
@@ -119,11 +118,9 @@ choose_de() {
                 install_pacman "${kde_packages[@]}" && break || { echo "KDE installation failed."; exit 1; }
                 ;;
             3)
-                echo "Installing Hyprland base packages..."
+                echo "Installing Noctalia + Umbriel..."
                 remove_pacman pipewire-jack 2>/dev/null || true
-                install_pacman "${hyprland_packages[@]}" && {
-                    break
-                } || { echo "Hyprland installation failed."; exit 1; }
+                install_pacman "${noctalia_packages[@]}" && break || { echo "Noctalia + Umbriel installation failed."; exit 1; }
                 ;;
             4)
                 echo "Exiting."
@@ -247,8 +244,8 @@ EOF
             echo "IBus autostart entry created for KDE Plasma."
             ;;
         3)
-            # Hyprland: o ibus é iniciado pelo conf/autostart.lua
-            echo "IBus will be started by the Hyprland config."
+            # Umbriel: o ibus é iniciado pelo autostart em general.toml
+            echo "IBus will be started by the Umbriel config."
             ;;
     esac
 }

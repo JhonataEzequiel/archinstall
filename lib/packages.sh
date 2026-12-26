@@ -39,21 +39,16 @@ kde_packages=(
     power-profiles-daemon
 )
 
-# Base Hyprland packages — bar, launcher, and screenshot tool installed separately
-hyprland_packages=(
-    xdg-desktop-portal-hyprland xdg-user-dirs-gtk
-    pavucontrol polkit hyprpolkitagent ly hyprland hyprpaper
-    hypridle hyprlock hyprpicker cliphist network-manager-applet
-    swaync brightnessctl playerctl waybar
-    qt5-wayland qt6-wayland
-    hyprutils hyprcursor wireplumber nautilus wl-clipboard qt5ct
+# Noctalia (barra, launcher, notificações, wallpaper, bloqueio, captura de tela)
+# + Umbriel (compositor; já traz o xdg-desktop-portal-umbriel e o xorg-xwayland)
+noctalia_packages=(
+    umbriel noctalia ly
+    xdg-desktop-portal-gtk xdg-user-dirs-gtk xdg-utils
+    nautilus pavucontrol polkit gnome-keyring
+    networkmanager upower power-profiles-daemon
+    qt5-wayland qt6-wayland qt5ct adwaita-cursors
+    wireplumber wl-clipboard
 )
-
-# Hyprland — launchers: 1=wofi  2=rofi-wayland  3=walker-bin
-hyprland_launchers=(wofi rofi walker-bin)
-
-# Hyprland — screenshot stack
-hyprland_screenshot=(grim slurp)
 
 # Zsh plugins
 zsh_plugins=(zsh-autosuggestions zsh-syntax-highlighting zsh-completions)

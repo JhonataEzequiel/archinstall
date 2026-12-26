@@ -2,11 +2,11 @@
 # drivers.sh — Video driver detection and installation
 
 # ---------------------------------------------------------------------------
-# NVIDIA — Hyprland-specific env vars + mkinitcpio
+# NVIDIA — mkinitcpio
 # ---------------------------------------------------------------------------
 
 nvidia_setup() {
-    # As variáveis de ambiente do Hyprland são escritas em conf/env.lua
+    # As variáveis de ambiente do Umbriel são escritas em general.toml
     sudo mkinitcpio -P
 }
 

@@ -13,7 +13,7 @@ source lib/terminal.sh
 source lib/shell.sh
 source lib/drivers.sh
 source lib/software.sh
-source lib/hyprland.sh
+source lib/noctalia.sh
 
 # ---------------------------------------------------------------------------
 # Sudo — ask for the password once and keep the cache alive for the entire
@@ -46,7 +46,7 @@ wine_setup
 install_video_drivers
 gaming_setup
 extra_setup
-hyprland_setup
+noctalia_setup
 
 echo ""
 if (( ${#FAILED[@]} )); then
