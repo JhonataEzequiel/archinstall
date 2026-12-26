@@ -142,11 +142,13 @@ Toque em **Super** e comece a digitar o nome do programa. Ele também faz mais c
 | Para... | Atalho |
 | --- | --- |
 | Capturar a tela | **Print** |
-| Capturar uma região | **Super + Print** |
+| Capturar uma região e abrir o editor | **Super + Print** |
 | Pegar o código de uma cor | **Super + Shift + C** |
 | Histórico da área de transferência | **Super + V** |
 
-As capturas vão para a sua pasta de imagens. Se o sistema pedir uma senha para o "chaveiro" (*keyring*), é o cofre onde o Noctalia guarda a chave do histórico.
+No **Super + Print**, selecione a área: o editor abre para você desenhar, escrever ou desfocar antes de salvar ou copiar. As capturas vão para a sua pasta de imagens.
+
+O chaveiro é o **KWallet**. Se ele pedir para criar uma carteira, use a **mesma senha do seu login** para que seja aberta automaticamente. Para gerenciar as senhas, abra o **KWalletManager**.
 
 ## 10. Scratchpad: a gaveta escondida
 
@@ -194,7 +196,29 @@ scale = 1.0
 
 O Noctalia é configurado principalmente pela interface (**Super + I**).
 
-## 13. Se algo der errado
+## 13. Tema em todos os aplicativos
+
+Os modelos de tema já vêm ativados: GTK 3, GTK 4, KColorScheme (Qt e KDE), Ghostty, Kitty, Umbriel, Luciole, btop e Yazi. Basta trocar o tema no Noctalia.
+
+- Alguns aplicativos só atualizam ao serem **fechados e abertos de novo**.
+- Flatpaks GTK e KDE já receberam as permissões necessárias.
+- Aplicativos com tema próprio (Discord, Steam, navegadores, apps Electron) podem não acompanhar. Veja outros modelos em **Settings → Templates**.
+
+## 14. Aplicativos padrão
+
+| Tipo | Aplicativo |
+| --- | --- |
+| Arquivos | Luciole |
+| Imagens | Gwenview |
+| Vídeos / áudio | mpv / VLC (biblioteca de músicas: Elisa) |
+| PDF e e-books | Okular |
+| Texto | Kate |
+| Compactados | Ark |
+| Terminal | Ghostty (kitty em hardware sem suporte) |
+
+**LibreOffice** (se instalado) já vem com interface em abas, salva em .docx/.xlsx/.pptx e tem dicionários de português e inglês.
+
+## 15. Se algo der errado
 
 - **A barra sumiu:** abra o terminal (**Super + Enter**) e rode `noctalia`.
 - **A rede não aparece:** o Noctalia usa o NetworkManager. Se o seu sistema não usa outro gerenciador de rede, ative com `sudo systemctl enable --now NetworkManager`.

@@ -68,7 +68,7 @@ set_variables() {
     [[ "$mode" == "8" ]] && exit 0
 
     # Defaults for every preset (including manual mode — guards against set -u crashes)
-    choiceTE=6        # terminal emulator: kitty (default for Noctalia + Umbriel)
+    choiceTE=5        # terminal emulator: ghostty (default)
     choiceTPKG=1      # terminal packages: yes
     choiceTTE=1       # terminal text editor: nano
     choiceAUR=1       # extra AUR packages: yes
@@ -83,8 +83,8 @@ set_variables() {
         3) choiceDE=1; choiceGM=2; choiceTE=5 ;;
         4) choiceDE=2; choiceGM=1; choiceTE=3 ;;
         5) choiceDE=2; choiceGM=2; choiceTE=3 ;;
-        6) choiceDE=3; choiceGM=1; choiceTE=6 ;;
-        7) choiceDE=3; choiceGM=2; choiceTE=6 ;;
+        6) choiceDE=3; choiceGM=1; choiceTE=5 ;;
+        7) choiceDE=3; choiceGM=2; choiceTE=5 ;;
     esac
 
     export mode choiceDE choiceTE choiceGM choiceTPKG choiceTTE \

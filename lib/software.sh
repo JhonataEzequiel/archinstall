@@ -61,6 +61,8 @@ extra_setup() {
         echo "Skipped extra packages."
     fi
 
+    libreoffice_setup
+
     # Presets não perguntam o navegador: no Noctalia + Umbriel instala o Firefox
     if [[ "$mode" != "1" && "$choiceDE" == "3" ]]; then
         install_pacman firefox
@@ -84,4 +86,57 @@ extra_setup() {
             echo "Skipped browser installation."
         fi
     fi
+}
+
+# ---------------------------------------------------------------------------
+# LibreOffice com cara de Microsoft Office
+# ---------------------------------------------------------------------------
+
+_lo_prop() { # caminho, propriedade, valor
+    printf '<item oor:path="%s"><prop oor:name="%s" oor:op="fuse"><value>%s</value></prop></item>\n' "$@"
+}
+
+libreoffice_setup() {
+    command -v libreoffice &>/dev/null || return 0
+    install_yay "${libreoffice_extras[@]}"
+    grep -qE '^(XKBLAYOUT="?br|KEYMAP=br)' /etc/vconsole.conf 2>/dev/null &&
+        install_pacman libreoffice-still-pt-br
+
+    local DIR="$HOME/.config/libreoffice/4/user"
+    local FILE="$DIR/registrymodifications.xcu"
+    # Não sobrescreve um perfil já usado
+    [[ -f "$FILE" ]] && return 0
+    mkdir -p "$DIR"
+
+    # Noctalia: 0 = segue o sistema (escuro por padrão). Outros: 2 = escuro.
+    local appearance=2 icons="colibre_dark"
+    [[ "$choiceDE" == "3" ]] && { appearance=0; icons="colibre"; }
+
+    local ui="/org.openoffice.Office.UI.ToolbarMode"
+    local common="/org.openoffice.Office.Common"
+    local factory="/org.openoffice.Setup/Office/Factories/org.openoffice.Setup:Factory"
+    {
+        echo '<?xml version="1.0" encoding="UTF-8"?>'
+        echo '<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+        # Interface em abas (Ribbon)
+        local app
+        for app in Writer Calc Impress Draw; do
+            _lo_prop "$ui" "Active$app" "notebookbar.ui"
+            _lo_prop "$ui/Applications/org.openoffice.Office.UI.ToolbarMode:Application['$app']" Active "notebookbar.ui"
+        done
+        _lo_prop "$common/Appearance" ApplicationAppearance "$appearance"
+        _lo_prop "$common/Misc" SymbolStyle "$icons"
+        _lo_prop "$common/Misc" ShowTipOfTheDay false
+        # Salvar em formatos da Microsoft, sem avisos
+        _lo_prop "$common/Save/Document" WarnAlienFormat false
+        _lo_prop "$factory['com.sun.star.text.TextDocument']" ooSetupFactoryDefaultFilter "MS Word 2007 XML"
+        _lo_prop "$factory['com.sun.star.sheet.SpreadsheetDocument']" ooSetupFactoryDefaultFilter "Calc MS Excel 2007 XML"
+        _lo_prop "$factory['com.sun.star.presentation.PresentationDocument']" ooSetupFactoryDefaultFilter "Impress MS PowerPoint 2007 XML"
+        # Fontes compatíveis com Calibri
+        local f
+        for f in Standard Heading List Caption Index; do
+            _lo_prop "/org.openoffice.Office.Writer/DefaultFont" "$f" "Carlito"
+        done
+        echo '</oor:items>'
+    } > "$FILE"
 }

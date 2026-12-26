@@ -64,7 +64,8 @@ terminal_setup() {
         for i in "${!terminals[@]}"; do
             echo "$((i+1))) ${terminals[i]}"
         done
-        read -p "Enter 1-${#terminals[@]}: " choiceTE
+        read -p "Enter 1-${#terminals[@]} [5 = ghostty]: " choiceTE
+        choiceTE=${choiceTE:-5}
         if ! [[ "$choiceTE" =~ ^[1-9]$ ]] || [[ "$choiceTE" -gt "${#terminals[@]}" ]]; then
             echo "Invalid selection. Skipping terminal installation."
             choiceTE="${#terminals[@]}"
@@ -75,14 +76,28 @@ terminal_setup() {
     terminal_choice="${terminals[$((choiceTE-1))]}"
 
     # o Umbriel não vem com terminal: sem um, não dá para usar a sessão
-    [[ "$choiceDE" == "3" && "$terminal_choice" == "none" ]] && terminal_choice=kitty
+    [[ "$choiceDE" == "3" && "$terminal_choice" == "none" ]] && terminal_choice=ghostty
+
+    if [[ "$terminal_choice" == "ghostty" ]] && ! _ghostty_supported; then
+        echo "Este hardware pode não suportar o OpenGL exigido pelo Ghostty: usando kitty."
+        terminal_choice=kitty
+    fi
 
         case $terminal_choice in
             gnome-console|ptyxis|konsole|kitty)
                 install_pacman "$terminal_choice"
                 ;;
-            alacritty|ghostty)
+            alacritty)
                 install_yay "$terminal_choice"
+                ;;
+            ghostty)
+                if install_pacman ghostty; then
+                    _ghostty_config
+                else
+                    echo "Ghostty falhou: instalando kitty."
+                    terminal_choice=kitty
+                    install_pacman kitty
+                fi
                 ;;
             none)
                 echo "Skipping terminal emulator installation."
@@ -90,4 +105,25 @@ terminal_setup() {
         esac
 
     export terminal_choice
+}
+
+# Ghostty exige OpenGL 4.3: evita VMs e GPUs Intel antigas (Sandy/Ivy Bridge)
+_ghostty_supported() {
+    systemd-detect-virt -q && return 1
+    ! lspci 2>/dev/null | grep -qE '2nd Generation Core|3rd Gen Core'
+}
+
+# Configuração pessoal do Ghostty. No Noctalia, a linha "theme" passa a ser "noctalia".
+_ghostty_config() {
+    local DIR="$HOME/.config/ghostty"
+    mkdir -p "$DIR/themes"
+    [[ -f "$DIR/config" || -f "$DIR/config.ghostty" ]] && return 0
+    cat > "$DIR/config" << 'EOF'
+theme = Adwaita Dark
+font-size = 12
+background-opacity = 0.7
+font-family = CaskaydiaCove Nerd Font
+window-height = 26
+window-width = 86
+EOF
 }

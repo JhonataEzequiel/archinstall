@@ -142,11 +142,13 @@ Tap **Super** and start typing a program's name. It does more, too:
 | To... | Shortcut |
 | --- | --- |
 | Capture the screen | **Print** |
-| Capture a region | **Super + Print** |
+| Capture a region and open the editor | **Super + Print** |
 | Pick a color code | **Super + Shift + C** |
 | Clipboard history | **Super + V** |
 
-Screenshots go to your pictures folder. If you are asked for a "keyring" password, that is the vault where Noctalia keeps the key for your history.
+With **Super + Print**, select the area: the editor opens so you can draw, write or blur before saving or copying. Screenshots go to your pictures folder.
+
+The keyring is **KWallet**. If it asks you to create a wallet, use **your login password** so it unlocks automatically. Manage passwords in **KWalletManager**.
 
 ## 10. Scratchpad: the hidden drawer
 
@@ -194,7 +196,29 @@ scale = 1.0
 
 Noctalia is configured mostly through its interface (**Super + I**).
 
-## 13. If something goes wrong
+## 13. Theming every application
+
+Theme templates are already enabled: GTK 3, GTK 4, KColorScheme (Qt and KDE), Ghostty, Kitty, Umbriel, Luciole, btop and Yazi. Just change the theme in Noctalia.
+
+- Some applications only update after being **closed and reopened**.
+- GTK and KDE Flatpaks already have the permissions they need.
+- Applications with their own themes (Discord, Steam, browsers, Electron apps) may not follow. See more templates in **Settings → Templates**.
+
+## 14. Default applications
+
+| Type | Application |
+| --- | --- |
+| Files | Luciole |
+| Images | Gwenview |
+| Video / audio | mpv / VLC (music library: Elisa) |
+| PDF and e-books | Okular |
+| Text | Kate |
+| Archives | Ark |
+| Terminal | Ghostty (kitty on unsupported hardware) |
+
+**LibreOffice** (if installed) starts with the tabbed interface, saves as .docx/.xlsx/.pptx and has English and Portuguese dictionaries.
+
+## 15. If something goes wrong
 
 - **The bar is gone:** open a terminal (**Super + Enter**) and run `noctalia`.
 - **No network shown:** Noctalia uses NetworkManager. If your system does not use another network manager, enable it with `sudo systemctl enable --now NetworkManager`.

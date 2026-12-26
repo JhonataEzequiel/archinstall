@@ -11,6 +11,10 @@ noctalia_setup() {
     _noctalia_detect_keyboard
     _umbriel_generate_conf
     _noctalia_generate_conf
+    _noctalia_theming
+    _noctalia_kde_services
+    _noctalia_default_apps
+    _noctalia_flatpak_theming
     sudo usermod -aG video "$USER"
     sudo systemctl enable power-profiles-daemon.service
     _noctalia_write_tutorial
@@ -43,7 +47,7 @@ _umbriel_generate_conf() {
     mkdir -p "$DIR"
     echo "Generating Umbriel config files..."
 
-    local TERM_BIN="${terminal_choice:-kitty}"
+    local TERM_BIN="${terminal_choice:-ghostty}"
     [[ "$TERM_BIN" == "gnome-console" ]] && TERM_BIN="kgx"
 
     # noctalia.toml é criado pelo próprio Noctalia (template de cores);
@@ -67,15 +71,21 @@ EOF
 
     cat > "$DIR/general.toml" << 'EOF'
 [general]
-autostart = ["noctalia", "ibus-daemon -drx"]
+autostart = ["/usr/lib/pam_kwallet_init", "noctalia", "ibus-daemon -drx"]
 # Mude para false para não ver a lista de atalhos ao entrar (Super+F1 abre quando quiser)
 show_cheatsheet = true
 
 [environment]
 XCURSOR_SIZE = "24"
-XCURSOR_THEME = "Adwaita"
+XCURSOR_THEME = "breeze_cursors"
 QT_QPA_PLATFORM = "wayland;xcb"
-QT_QPA_PLATFORMTHEME = "qt5ct"
+# Qt5/Qt6 e apps KDE leem as cores do kdeglobals, escrito pelo Noctalia
+QT_QPA_PLATFORMTHEME = "kde"
+XDG_MENU_PREFIX = "arch-"
+SSH_ASKPASS = "/usr/bin/ksshaskpass"
+GTK_USE_PORTAL = "1"
+# LibreOffice com interface KDE, seguindo as cores do Noctalia
+SAL_USE_VCLPLUGIN = "kf6"
 EOF
     if [[ -n "${HAS_NVIDIA:-}" && "${IS_HYBRID:-false}" != "true" ]]; then
         cat >> "$DIR/general.toml" << 'EOF'
@@ -138,7 +148,7 @@ EOF
 "Mod+Return" = { action = "spawn ${TERM_BIN}", repeat = false }
 EOF
         cat << 'EOF'
-"Mod+E" = { action = "spawn nautilus", repeat = false }
+"Mod+E" = { action = "spawn luciole", repeat = false }
 "Mod+B" = { action = "spawn xdg-open https://duckduckgo.com", repeat = false }
 
 # Noctalia
@@ -153,7 +163,7 @@ EOF
 "Mod+Ctrl+L" = { action = "spawn noctalia msg session lock", repeat = false }
 "Mod+Escape" = "spawn noctalia msg panel-toggle session"
 "Print" = "spawn noctalia msg screenshot-fullscreen"
-"Mod+Print" = "spawn noctalia msg screenshot-region"
+"Mod+Print" = "spawn noctalia msg screenshot-region --annotate"
 "Mod+Shift+C" = "spawn noctalia msg color-pick"
 "Alt+Tab" = "spawn noctalia msg window-switcher hold"
 "Alt+Shift+Tab" = "spawn noctalia msg window-switcher hold reverse"
@@ -302,6 +312,157 @@ polkit_agent = true
 directory = "~/Pictures/Wallpapers"
 EOF
     fi
+
+    # Só acrescenta o que ainda não existe, para não duplicar tabelas TOML
+    if ! grep -qE '^\[theme' "$DIR/config.toml"; then
+        cat >> "$DIR/config.toml" << 'EOF'
+
+[theme]
+mode = "dark"
+
+[theme.templates]
+enable_builtin_templates = true
+builtin_ids = ["gtk3", "gtk4", "kcolorscheme", "ghostty", "kitty", "umbriel", "luciole", "btop"]
+enable_community_templates = true
+community_ids = ["yazi"]
+EOF
+    fi
+    if ! grep -qE '^\[hooks' "$DIR/config.toml"; then
+        cat >> "$DIR/config.toml" << 'EOF'
+
+[hooks]
+# Ícones dos apps GTK acompanham o modo claro/escuro
+theme_mode_changed = 'if [ "$NOCTALIA_THEME_MODE" = light ]; then i=breeze; else i=breeze-dark; fi; gsettings set org.gnome.desktop.interface icon-theme "$i"'
+EOF
+    fi
+}
+
+# ---------------------------------------------------------------------------
+# Tema de GTK, Qt/KDE e Luciole
+# ---------------------------------------------------------------------------
+
+_noctalia_theming() {
+    local CFG="$HOME/.config" v
+    mkdir -p "$CFG"/{gtk-3.0,gtk-4.0,luciole,btop/themes,ghostty/themes,kitty/themes,yazi} \
+        "$HOME/.local/share/color-schemes"
+
+    for v in 3.0 4.0; do
+        [[ -f "$CFG/gtk-$v/settings.ini" ]] && continue
+        cat > "$CFG/gtk-$v/settings.ini" << 'EOF'
+[Settings]
+gtk-theme-name=adw-gtk3-dark
+gtk-icon-theme-name=breeze-dark
+gtk-cursor-theme-name=breeze_cursors
+gtk-cursor-theme-size=24
+EOF
+    done
+
+    # Estamos no TTY: dbus-run-session permite gravar no dconf
+    local k
+    for k in "gtk-theme adw-gtk3-dark" "icon-theme breeze-dark" \
+             "cursor-theme breeze_cursors" "color-scheme prefer-dark"; do
+        dbus-run-session gsettings set org.gnome.desktop.interface $k 2>/dev/null || true
+    done
+
+    # O Noctalia mescla as cores neste arquivo, preservando o resto
+    if [[ ! -f "$CFG/kdeglobals" ]]; then
+        local term="${terminal_choice:-ghostty}" service="com.mitchellh.ghostty.desktop"
+        [[ "$term" != "ghostty" ]] && service="$term.desktop"
+        cat > "$CFG/kdeglobals" << EOF
+[General]
+TerminalApplication=$term
+TerminalService=$service
+
+[Icons]
+Theme=breeze-dark
+
+[KDE]
+widgetStyle=breeze
+EOF
+    fi
+
+    # Terminal usado pelo Luciole ("abrir terminal aqui")
+    install_yay xdg-terminal-exec
+    case "${terminal_choice:-ghostty}" in
+        ghostty) echo "com.mitchellh.ghostty.desktop" > "$CFG/xdg-terminals.list" ;;
+        kitty)   echo "kitty.desktop" > "$CFG/xdg-terminals.list" ;;
+    esac
+}
+
+# ---------------------------------------------------------------------------
+# Serviços KDE: KWallet como chaveiro e portais
+# ---------------------------------------------------------------------------
+
+_noctalia_kde_services() {
+    # Quem pedir org.freedesktop.secrets (libsecret) inicia o KWallet.
+    # O desbloqueio no login é feito pelo kwallet-pam, já previsto no PAM do ly.
+    local DBUS_DIR="$HOME/.local/share/dbus-1/services"
+    mkdir -p "$DBUS_DIR" "$HOME/.config/xdg-desktop-portal"
+    cat > "$DBUS_DIR/org.freedesktop.secrets.service" << 'EOF'
+[D-BUS Service]
+Name=org.freedesktop.secrets
+Exec=/usr/bin/ksecretd
+EOF
+
+    # "Settings=gtk": o Noctalia publica claro/escuro via gsettings
+    cat > "$HOME/.config/xdg-desktop-portal/umbriel-portals.conf" << 'EOF'
+[preferred]
+default=umbriel;kde;gtk
+org.freedesktop.impl.portal.FileChooser=luciole;kde
+org.freedesktop.impl.portal.Secret=kwallet
+org.freedesktop.impl.portal.Settings=gtk
+EOF
+}
+
+# ---------------------------------------------------------------------------
+# Aplicativos padrão
+# ---------------------------------------------------------------------------
+
+_noctalia_default_apps() {
+    local FILE="$HOME/.config/mimeapps.list" m
+    [[ -f "$FILE" ]] && cp "$FILE" "$FILE.bak"
+    {
+        echo "[Default Applications]"
+        echo "inode/directory=dev.noctalia.luciole.desktop"
+        for m in jpeg png gif webp bmp tiff svg+xml avif heif jxl; do
+            echo "image/$m=org.kde.gwenview.desktop"
+        done
+        for m in mp4 x-matroska webm quicktime x-msvideo mpeg x-flv ogg; do
+            echo "video/$m=mpv.desktop"
+        done
+        for m in mpeg mp4 flac ogg x-wav aac x-opus+ogg; do
+            echo "audio/$m=vlc.desktop"
+        done
+        for m in pdf epub+zip vnd.comicbook+zip vnd.djvu; do
+            echo "application/$m=org.kde.okular.desktop"
+        done
+        echo "image/vnd.djvu=org.kde.okular.desktop"
+        for m in plain markdown x-csrc x-python; do
+            echo "text/$m=org.kde.kate.desktop"
+        done
+        echo "application/x-shellscript=org.kde.kate.desktop"
+        for m in zip x-tar x-compressed-tar x-xz-compressed-tar x-zstd-compressed-tar x-7z-compressed vnd.rar; do
+            echo "application/$m=org.kde.ark.desktop"
+        done
+    } > "$FILE"
+}
+
+# ---------------------------------------------------------------------------
+# Flatpak: tema GTK/Qt dentro do sandbox
+# ---------------------------------------------------------------------------
+
+_noctalia_flatpak_theming() {
+    command -v flatpak &>/dev/null || return 0
+    sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    sudo flatpak install -y --noninteractive flathub \
+        org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark ||
+        echo "AVISO: não foi possível instalar o tema adw-gtk3 no Flatpak."
+    flatpak override --user \
+        --filesystem=xdg-config/gtk-3.0:ro \
+        --filesystem=xdg-config/gtk-4.0:ro \
+        --filesystem=xdg-config/kdeglobals:ro \
+        --filesystem=xdg-data/color-schemes:ro \
+        --env=QT_QPA_PLATFORMTHEME=kde
 }
 
 # ---------------------------------------------------------------------------

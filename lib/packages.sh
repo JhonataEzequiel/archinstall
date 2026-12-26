@@ -41,13 +41,29 @@ kde_packages=(
 
 # Noctalia (barra, launcher, notificações, wallpaper, bloqueio, captura de tela)
 # + Umbriel (compositor; já traz o xdg-desktop-portal-umbriel e o xorg-xwayland)
+# Preferência: KDE/Qt sempre que houver equivalente.
 noctalia_packages=(
     umbriel noctalia ly
-    xdg-desktop-portal-gtk xdg-user-dirs-gtk xdg-utils
-    nautilus pavucontrol polkit gnome-keyring
-    networkmanager upower power-profiles-daemon
-    qt5-wayland qt6-wayland qt5ct adwaita-cursors
+    xdg-desktop-portal-kde xdg-desktop-portal-gtk xdg-user-dirs xdg-utils
+    # arquivos (lixeira, rede e celulares dependem do gvfs)
+    luciole gvfs gvfs-mtp gvfs-smb gvfs-afc ffmpegthumbnailer
+    # chaveiro e senhas
+    kwallet kwallet-pam kwalletmanager ksshaskpass
+    # aplicativos
+    gwenview okular kate ark mpv vlc vlc-plugins-all elisa kcalc filelight partitionmanager
+    kimageformats qt6-imageformats kdegraphics-thumbnailers
+    # tema de GTK, Qt5 e Qt6
+    adw-gtk-theme plasma-integration plasma5-integration breeze breeze5 breeze-icons breeze-cursors
+    qt5-wayland qt6-wayland kde-cli-tools kservice archlinux-xdg-menu
+    pavucontrol-qt polkit networkmanager upower power-profiles-daemon
     wireplumber wl-clipboard
+)
+
+# LibreOffice: dicionários, hifenização, sinônimos e fontes métricas da Microsoft
+libreoffice_extras=(
+    hunspell-en_us hunspell-en_gb hunspell-pt-br
+    hyphen-en hyphen-pt-br mythes-en mythes-pt-br
+    ttf-carlito ttf-caladea ttf-liberation
 )
 
 # Zsh plugins
@@ -134,7 +150,7 @@ wine_and_dependencies=(
 
 extra=(
     upscayl-bin parsec-bin
-    obsidian pokemon-colorscripts-git gimp kdenlive
+    obsidian pokemon-colorscripts-git kdenlive
     audacity bottles gearlever
     flatseal
     obs-studio discord libreoffice-still
